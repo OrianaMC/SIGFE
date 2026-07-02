@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Propuesta Funcional — Casos de Uso Integración SIGFE ↔ ADempiere</title>
+<style>
+  :root{
+    --navy:#0D2137; --blue:#1A5E8A; --blue-l:#EAF3FA; --blue-m:#B5D4F4;
+    --green:#2E7D32; --green-l:#E5F2E5;
+    --red:#B3423F; --red-l:#FBE9E8;
+    --amber:#B07C1E; --amber-l:#FBF3DF;
+    --purple:#5E4B8B; --purple-l:#EFEAF8;
+    --ink:#22303C; --ink2:#5A6B7A; --line:#D8E2EA; --bg:#F5F8FA;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.55;}
+  .wrap{max-width:1050px;margin:0 auto;padding:24px 20px 60px;}
+
+  /* Header */
+  .hero{background:linear-gradient(135deg,var(--navy) 0%,#154268 100%);border-radius:14px;padding:28px 32px;color:#fff;margin-bottom:22px;}
+  .hero .kicker{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#8FB8DC;margin-bottom:6px;font-weight:600;}
+  .hero h1{font-size:24px;font-weight:650;margin-bottom:4px;}
+  .hero p{color:#C9DCEC;font-size:13.5px;max-width:720px;}
+
+  /* Direction model */
+  .model{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:26px;}
+  .dir{border-radius:12px;padding:18px 20px;border:1px solid var(--line);background:#fff;}
+  .dir h3{font-size:15px;margin-bottom:2px;}
+  .dir .sub{font-size:12px;color:var(--ink2);margin-bottom:10px;}
+  .dir.send{border-top:4px solid var(--green);}
+  .dir.recv{border-top:4px solid var(--purple);}
+  .arrow-line{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;margin-bottom:10px;}
+  .arrow-line .box{background:var(--blue-l);border:1px solid var(--blue-m);border-radius:6px;padding:3px 10px;color:var(--navy);}
+  .arrow-line .arr{color:var(--ink2);font-size:16px;}
+  .dir ul{list-style:none;font-size:12.5px;color:var(--ink2);}
+  .dir li{padding:3px 0 3px 16px;position:relative;}
+  .dir li::before{content:"·";position:absolute;left:4px;color:var(--blue);font-weight:700;}
+  .dir li b{color:var(--ink);}
+
+  /* Level bands */
+  .level{margin-bottom:14px;}
+  .level-head{display:flex;align-items:center;gap:10px;margin:26px 0 10px;}
+  .level-num{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#fff;}
+  .level-head h2{font-size:16.5px;font-weight:650;}
+  .level-head .tag{font-size:11px;color:var(--ink2);background:#fff;border:1px solid var(--line);border-radius:20px;padding:2px 10px;}
+
+  /* Use case cards */
+  details.cu{background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;overflow:hidden;}
+  details.cu summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 16px;user-select:none;}
+  details.cu summary::-webkit-details-marker{display:none;}
+  details.cu summary:hover{background:var(--blue-l);}
+  .cu-code{font-family:Consolas,'Courier New',monospace;font-size:11.5px;font-weight:700;background:var(--navy);color:#fff;border-radius:5px;padding:3px 8px;flex-shrink:0;}
+  .cu-title{font-weight:600;font-size:13.5px;flex:1;}
+  .pill{font-size:10.5px;font-weight:700;border-radius:20px;padding:2px 10px;flex-shrink:0;letter-spacing:.02em;}
+  .pill.send{background:var(--green-l);color:var(--green);}
+  .pill.recv{background:var(--purple-l);color:var(--purple);}
+  .pill.sync{background:var(--blue-l);color:var(--blue);}
+  .pill.async{background:var(--amber-l);color:var(--amber);}
+  .chev{color:var(--ink2);transition:transform .15s;flex-shrink:0;}
+  details[open] .chev{transform:rotate(90deg);}
+  .cu-body{padding:4px 16px 18px;border-top:1px solid var(--line);}
+  .cu-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px;}
+  @media(max-width:760px){.cu-grid{grid-template-columns:1fr;}.model{grid-template-columns:1fr;}}
+  .cu-body h4{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);margin:14px 0 6px;font-weight:700;}
+  .cu-body p{font-size:13px;margin-bottom:6px;}
+  .cu-body p b{color:var(--navy);}
+
+  pre{background:#0F1D2B;color:#D5E3EF;border-radius:8px;padding:12px 14px;font-family:Consolas,'Courier New',monospace;font-size:11px;line-height:1.55;overflow-x:auto;white-space:pre;}
+  pre .k{color:#7FB8E8;} pre .s{color:#A8D8A8;} pre .n{color:#F0C674;} pre .c{color:#6C7F90;font-style:italic;}
+
+  .step-flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 4px;}
+  .step{background:var(--blue-l);border:1px solid var(--blue-m);border-radius:6px;padding:4px 10px;font-size:11.5px;font-weight:600;color:var(--navy);}
+  .step.hl{background:var(--amber-l);border-color:#E8CE8F;color:var(--amber);}
+  .step-arr{color:var(--ink2);font-size:13px;}
+
+  .note{border-left:3px solid var(--blue);background:var(--blue-l);border-radius:0 8px 8px 0;padding:9px 13px;font-size:12.5px;margin:10px 0;}
+  .warn{border-left:3px solid var(--amber);background:var(--amber-l);border-radius:0 8px 8px 0;padding:9px 13px;font-size:12.5px;margin:10px 0;color:#6B4A0E;}
+  .ok{border-left:3px solid var(--green);background:var(--green-l);border-radius:0 8px 8px 0;padding:9px 13px;font-size:12.5px;margin:10px 0;color:#1E4B20;}
+
+  table{width:100%;border-collapse:collapse;font-size:12.5px;margin:8px 0;}
+  th{background:var(--navy);color:#fff;text-align:left;padding:7px 10px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;font-weight:600;}
+  td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top;}
+  tr:nth-child(even) td{background:var(--bg);}
+  .mono{font-family:Consolas,monospace;font-size:11.5px;}
+
+  .foot{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);font-size:11.5px;color:var(--ink2);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <div class="kicker">Propuesta funcional · Fase 1 · Borrador Junio 2026</div>
+    <h1>Casos de Uso — Integración SIGFE ↔ ADempiere</h1>
+    <p>Catálogo de casos de uso por dirección de integración, ordenados de básico a complejo, con los JSON de request y response según el documento técnico de Interoperabilidad SIGFE II (DIPRES v1.3.3).</p>
+  </div>
+
+  <!-- ══════════ MODELO DE DIRECCIONES ══════════ -->
+  <div class="model">
+    <div class="dir send">
+      <h3>🟢 VENTAS / INGRESOS</h3>
+      <div class="sub">El ERP es el mandante — todo se origina en Cuenta Paciente</div>
+      <div class="arrow-line"><span class="box">ADempiere</span><span class="arr">──▶</span><span class="box">SIGFE</span></div>
+      <ul>
+        <li><b>registrarDevengo</b> (proceso 0301) — boletas exentas, mandatos, facturas de bono, NC</li>
+        <li><b>registrarTransaccionContable</b> (proceso 05, op. 0101) — cobros / derechos por cobrar</li>
+        <li>Respuesta asíncrona: ticket → consultaTicket → folio SIGFE</li>
+      </ul>
+    </div>
+    <div class="dir recv">
+      <h3>🟣 COMPRAS / GASTOS</h3>
+      <div class="sub">SIGFE es la fuente — el ERP consulta y construye</div>
+      <div class="arrow-line"><span class="box">SIGFE</span><span class="arr">──▶</span><span class="box">ADempiere</span></div>
+      <ul>
+        <li><b>buscarDevengoPorDocumento</b> — verificar factura por folio + RUT (síncrono)</li>
+        <li><b>buscarDevengos</b> — listar por período · <b>obtenerDevengo</b> — detalle con N° OC</li>
+        <li><b>buscarTransaccionesContables</b> — pagos a terceros (op. 0201)</li>
+        <li>Match factura en ERP → si no existe, construir desde N° OC (compromiso)</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="warn"><b>Aclaración de alcance para desarrollo:</b> el envío (registrar) aplica solo a documentos de INGRESO originados en el ERP. Los devengos y pagos de COMPRAS no se envían — se consultan desde SIGFE con los servicios buscar/obtener y se replican en el ERP. El trabajo realizado sobre envío de devengos de compras debe redirigirse a este modelo de recepción.</div>
+
+  <!-- ══════════ NIVEL 1 — CONSULTAS SÍNCRONAS ══════════ -->
+  <div class="level-head">
+    <div class="level-num" style="background:var(--blue);">1</div>
+    <h2>Consultas síncronas simples</h2>
+    <span class="tag">respuesta inmediata · sin ticket · punto de partida recomendado</span>
+  </div>
+
+  <details class="cu" open>
+    <summary>
+      <span class="cu-code">CU-C01</span>
+      <span class="cu-title">Verificar si una factura de compra existe en SIGFE</span>
+      <span class="pill recv">COMPRAS · recibe</span>
+      <span class="pill sync">SÍNCRONO</span>
+      <span class="chev">▶</span>
+    </summary>
+    <div class="cu-body">
+      <p><b>Servicio:</b> <span class="mono">buscarDevengoPorDocumento</span> &nbsp;·&nbsp; <b>Cuándo:</b> antes de crear una factura AP en el ERP, o para conciliar lo registrado en SIGFE contra lo que existe en ADempiere.</p>
+      <div class="step-flow">
+        <span class="step">ERP tiene folio factura + RUT proveedor</span><span class="step-arr">→</span>
+        <span class="step">consulta a SIGFE</span><span class="step-arr">→</span>
+        <span class="step hl">SIGFE responde: existe (folio devengo) o "No registrado"</span>
+      </div>
+      <div class="cu-grid">
+        <div>
+          <h4>Request</h4>
+          <pre>{
+  <span class="k">"areaTransaccional"</span>: <span class="s">"1629002"</span>,
+  <span class="k">"ejercicio"</span>:         <span class="s">"2026"</span>,
+  <span class="k">"tipoDocumento"</span>:     <span class="s">"0102"</span>, <span class="c">// factura afecta elect.</span>
+  <span class="k">"numeroDocumento"</span>:   <span class="s">"[FOLIO_SII]"</span>,
+  <span class="k">"rutProveedor"</span>:      <span class="s">"[RUT_PROVEEDOR]"</span>,
+  <span class="k">"tipoPresupuesto"</span>:   <span class="s">"02"</span>, <span class="c">// 01 ingreso · 02 gasto</span>
+  <span class="k">"usuarioSigfe"</span>:      <span class="s">"usua_1629"</span>
+}</pre>
+        </div>
+        <div>
+          <h4>Response (existe)</h4>
+          <pre>{
+  <span class="k">"resumenesDeDevengos"</span>: [{
+    <span class="k">"folio"</span>:    <span class="n">66</span>,      <span class="c">// folio devengo SIGFE</span>
+    <span class="k">"ejercicio"</span>: <span class="n">2026</span>,
+    <span class="k">"titulo"</span>:   <span class="s">"..."</span>,
+    <span class="k">"monto"</span>:    <span class="n">243269</span>,
+    <span class="k">"estado"</span>:   <span class="s">"APROBADO"</span>,
+    <span class="k">"documentos"</span>: { <span class="k">"documento"</span>: {
+      <span class="k">"numero"</span>: <span class="s">"[FOLIO]"</span>, <span class="k">"tipo"</span>: <span class="s">"0102"</span>,
+      <span class="k">"rutProveedor"</span>: <span class="s">"[RUT]"</span>,
+      <span class="k">"montoDocumento"</span>: <span class="n">18713</span> } }
+  }],
+  <span class="k">"error"</span>: <span class="n">null</span>
+}
+<span class="c">// Si NO existe: "descripcion": "No registrado en SIGFE"</span></pre>
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <details class="cu">
+    <summary>
+      <span class="cu-code">CU-C02</span>
+      <span class="cu-title">Listar devengos de gasto registrados en un período</span>
+      <span class="pill recv">COMPRAS · recibe</span>
+      <span class="pill sync">SÍNCRONO</span>
+      <span class="chev">▶</span>
+    </summary>
+    <div class="cu-body">
+      <p><b>Servicio:</b> <span class="mono">buscarDevengos</span> &nbsp;·&nbsp; <b>Cuándo:</b> proceso batch (diario/semanal) que trae todo lo devengado en SIGFE para conciliar contra el ERP y detectar documentos faltantes.</p>
+      <div class="cu-grid">
+        <div>
+          <h4>Request</h4>
+          <pre>{
+  <span class="k">"partida"</span>:           <span class="s">"16"</span>,
+  <span class="k">"capitulo"</span>:          <span class="s">"29"</span>,
+  <span class="k">"areaTransaccional"</span>: <span class="s">"002"</span>,
+  <span class="k">"ejercicio"</span>:         <span class="s">"2026"</span>,
+  <span class="k">"tipoTransaccion"</span>:   <span class="s">"01"</span>, <span class="c">// 01 creación · 02 ajuste</span>
+  <span class="k">"fechaInicio"</span>:       <span class="s">"2026-06-01"</span>,
+  <span class="k">"fechaFin"</span>:          <span class="s">"2026-06-30"</span>,
+  <span class="k">"usuarioSigfe"</span>:      <span class="s">"usua_1629"</span>
+}</pre>
+        </div>
+        <div>
+          <h4>Response</h4>
+          <pre>{
+  <span class="k">"resumenesDeDevengos"</span>: [
+    { <span class="k">"folio"</span>: <span class="n">3850</span>, <span class="k">"ejercicio"</span>: <span class="n">2026</span>,
+      <span class="k">"titulo"</span>: <span class="s">"Boleta Honorarios N°40..."</span>,
+      <span class="k">"monto"</span>: <span class="n">150000</span>, <span class="k">"estado"</span>: <span class="s">"APROBADO"</span>,
+      <span class="k">"documentos"</span>: { <span class="k">"documento"</span>: {
+        <span class="k">"numero"</span>: <span class="s">"40"</span>, <span class="k">"tipo"</span>: <span class="s">"1000"</span>,
+        <span class="k">"moneda"</span>: <span class="s">"CLP"</span> } } },
+    { <span class="c">... más devengos del período ...</span> }
+  ]
+}</pre>
+        </div>
+      </div>
+      <div class="note">La lista trae resumen (folio, título, monto, estado, documento). Para el detalle completo con imputaciones y N° OC se usa CU-C03.</div>
+    </div>
+  </details>
+
+  <details class="cu">
+    <summary>
+      <span class="cu-code">CU-C03</span>
+      <span class="cu-title">Obtener el detalle completo de un devengo (incluye N° OC)</span>
+      <span class="pill recv">COMPRAS · recibe</span>
+      <span class="pill sync">SÍNCRONO</span>
+      <span class="chev">▶</span>
+    </summary>
+    <div class="cu-body">
+      <p><b>Servicio:</b> <span class="mono">obtenerDevengo</span> &nbsp;·&nbsp; <b>Cuándo:</b> con el folio obtenido en CU-C01/C02, trae el detalle completo: imputaciones presupuestarias, contabilizaciones y <b>numeroOrdenCompra</b> — el dato clave para construir la factura en el ERP si no existe.</p>
+      <div class="cu-grid">
+        <div>
+          <h4>Request</h4>
+          <pre>{
+  <span class="k">"partida"</span>:           <span class="s">"16"</span>,
+  <span class="k">"capitulo"</span>:          <span class="s">"29"</span>,
+  <span class="k">"areaTransaccional"</span>: <span class="s">"002"</span>,
+  <span class="k">"ejercicio"</span>:         <span class="n">2026</span>,
+  <span class="k">"folio"</span>:             <span class="n">66</span>, <span class="c">// de CU-C01/C02</span>
+  <span class="k">"usuarioSigfe"</span>:      <span class="s">"usua_1629"</span>
+}</pre>
+        </div>
+        <div>
+          <h4>Response (campos clave)</h4>
+          <pre>{
+  <span class="k">"devengo"</span>: {
+    <span class="k">"documentos"</span>: { <span class="k">"documento"</span>: [{
+      <span class="k">"numero"</span>: <span class="s">"[FOLIO_FACTURA]"</span>,
+      <span class="k">"tipo"</span>:   <span class="s">"0102"</span>,
+      <span class="k">"monto"</span>:  <span class="n">856800</span>,
+      <span class="k">"numeroOrdenCompra"</span>: <span class="s">"[N°_OC]"</span>, <span class="c">// ★ clave</span>
+      <span class="k">"principales"</span>: { <span class="c">... RUT proveedor ...</span> },
+      <span class="k">"imputaciones"</span>: {
+        <span class="k">"codigo"</span>: <span class="s">"2208007004"</span>, <span class="c">// clasificador</span>
+        <span class="k">"contabilizaciones"</span>: {
+          <span class="k">"cuentaDebe"</span>:  <span class="s">"53..."</span>,
+          <span class="k">"cuentaHaber"</span>: <span class="s">"21521"</span> } }
+    }]}
+  }
+}</pre>
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <!-- ══════════ NIVEL 2 — ENVÍO DEVENGOS INGRESO ══════════ -->
+  <div class="level-head">
+    <div class="level-num" style="background:var(--green);">2</div>
+    <h2>Envío de devengos de ingreso</h2>
+    <span class="tag">asíncrono · ticket + consultaTicket · estructura ya validada por SIGFE</span>
+  </div>
+
+  <div class="ok"><b>Importante para el desarrollador:</b> el documento DIPRES NO trae ejemplo de devengo de ingreso — todos sus ejemplos de registrarDevengo son de gasto (OC tipo 1600, recepción conforme). Pero el JSON de ingreso que ya construimos <b>fue aceptado estructuralmente por SIGFE</b> ("recibido conforme"). El error posterior fue de coherencia de datos (folio ya registrado con otro RUT), no de estructura. La estructura vigente es la correcta: no hay que buscar otra.</div>
+
+  <details class="cu" open>
+    <summary>
+      <span class="cu-code">CU-V01</span>
+      <span class="cu-title">Devengo de ingreso — Boleta exenta / Mandato / Factura de bono</span>
+      <span class="pill send">VENTAS · envía</span>
+      <span class="pill async">ASÍNCRONO</span>
+      <span class="chev">▶</span>
+    </summary>
+    <div class="cu-body">
+      <p><b>Servicio:</b> <span class="mono">registrarDevengo</span> (proceso <b>0301</b>) &nbsp;·&nbsp; <b>Cuándo:</b> al cobrar cuenta paciente (boleta exenta 6060, mandato 2800) o emitir factura de bono (0202). Mismo payload, cambia <span class="mono">tipo</span> y las cuentas según Previsión.</p>
+      <div class="step-flow">
+        <span class="step">Documento completado + folio SII</span><span class="step-arr">→</span>
+        <span class="step">W_SIGFE / batch construye JSON</span><span class="step-arr">→</span>
+        <span class="step">POST registrarDevengo</span><span class="step-arr">→</span>
+        <span class="step hl">ticket → consultaTicket → folio SIGFE</span>
+      </div>
+      <div class="cu-grid">
+        <div>
+          <h4>Request (estructura vigente — validada)</h4>
+          <pre>{
+  <span class="k">"cabecera"</span>: {
+    <span class="k">"ejercicio"</span>: <span class="s">"2026"</span>, <span class="k">"periodo"</span>: <span class="s">"6"</span>,
+    <span class="k">"institucion"</span>: { <span class="k">"partida"</span>: <span class="s">"16"</span>,
+      <span class="k">"capitulo"</span>: <span class="s">"29"</span>, <span class="k">"areaTransaccional"</span>: <span class="s">"002"</span> },
+    <span class="k">"proceso"</span>: <span class="s">"0301"</span>,
+    <span class="k">"usuarioSigfe"</span>: <span class="s">"usua_1629"</span>,
+    <span class="k">"messageID"</span>: <span class="s">"[TIMESTAMP]"</span>
+  },
+  <span class="k">"detalles"</span>: { <span class="k">"devengo"</span>: [{
+    <span class="k">"id"</span>: <span class="s">"[C_INVOICE_ID]"</span>,
+    <span class="k">"titulo"</span>: <span class="s">"Devengo Boleta Exenta [FOLIO]"</span>,
+    <span class="k">"descripcion"</span>: <span class="s">"..."</span>,
+    <span class="k">"documentos"</span>: { <span class="k">"documento"</span>: [{
+      <span class="k">"numero"</span>: <span class="s">"[documentnoSII]"</span>,
+      <span class="k">"monto"</span>:  <span class="s">"[GrandTotal]"</span>,
+      <span class="k">"tipo"</span>:   <span class="s">"6060"</span>, <span class="c">// boleta exenta elect.</span>
+      <span class="k">"fecha"</span>:  <span class="s">"2026-06-15"</span>,
+      <span class="k">"principales"</span>: { <span class="k">"principal"</span>: [{
+        <span class="k">"id"</span>: <span class="s">"[RUT]"</span>,
+        <span class="k">"cumplimientos"</span>: { <span class="k">"cumplimiento"</span>: [{
+          <span class="k">"fecha"</span>: <span class="s">"2026-12-31"</span>,
+          <span class="k">"monto"</span>: <span class="s">"[GrandTotal]"</span>,
+          <span class="k">"idPrincipalRelacionado"</span>: <span class="s">"[RUT]"</span> }]},
+        <span class="k">"transaccionesPrevias"</span>: { <span class="k">"transaccion"</span>: [{
+          <span class="k">"folio"</span>: <span class="s">""</span>, <span class="k">"tipo"</span>: <span class="s">"2"</span>,
+          <span class="k">"agrupacionesDeImputacionesACatalogos"</span>: {
+            <span class="k">"agrupacion"</span>: [{
+              <span class="k">"imputacionesAConceptosPresupuestarios"</span>: {
+                <span class="k">"imputacion"</span>: [{
+                  <span class="k">"codigo"</span>: <span class="s">"[CTA_PRESUP_PREVISION]"</span>,
+                  <span class="k">"monto"</span>:  <span class="s">"[GrandTotal]"</span>,
+                  <span class="k">"contabilizaciones"</span>: { <span class="k">"contabilizacion"</span>: [{
+                    <span class="k">"cuentaDebe"</span>:  <span class="s">"[CTA_DEBE]"</span>,
+                    <span class="k">"cuentaHaber"</span>: <span class="s">"[CTA_HABER]"</span>,
+                    <span class="k">"montoDebe"</span>: <span class="s">"[Monto]"</span>,
+                    <span class="k">"montoHaber"</span>: <span class="s">"[Monto]"</span> }]} }]},
+              <span class="k">"imputacionesACatalogosDeReagrupacion"</span>: {
+                <span class="k">"imputacion"</span>: [{ <span class="k">"catalogo"</span>: <span class="s">"iniciativaInversion"</span>,
+                  <span class="k">"elemento"</span>: <span class="s">"00"</span> }]} }]} }]} }]},
+      <span class="k">"impuestos"</span>: { <span class="k">"impuesto"</span>: [{<span class="k">"codigo"</span>:<span class="s">"1"</span>,<span class="k">"monto"</span>:<span class="s">"0"</span>}],
+        <span class="k">"contabilizaImpuestos"</span>: <span class="s">"false"</span> }
+    }]},
+    <span class="k">"imputacionesACatalogosContables"</span>: { <span class="k">"imputacion"</span>: [{
+      <span class="k">"catalogo"</span>: <span class="s">"propioContabilidad"</span>, <span class="k">"elemento"</span>: <span class="s">"00"</span> }]}
+  }]}
+}</pre>
+        </div>
+        <div>
+          <h4>Response síncrona (ticket)</h4>
+          <pre>{
+  <span class="k">"codigo"</span>: <span class="s">"3427834782374274"</span>,
+  <span class="k">"descripcion"</span>: <span class="s">"Recepción conforme"</span>
+}</pre>
+          <h4>consultaTicket — Response asíncrona</h4>
+          <pre>{
+  <span class="k">"ticketEnvio"</span>: <span class="n">7566651562345318484</span>,
+  <span class="k">"ejercicio"</span>: <span class="s">"2026"</span>,
+  <span class="k">"estado"</span>: <span class="s">"FINALIZADO_OK"</span>,
+  <span class="k">"transaccionVerticalesType"</span>: [{
+    <span class="k">"folio"</span>: <span class="s">"[FOLIO_SIGFE]"</span>, <span class="c">// ★ almacenar</span>
+    <span class="k">"idTransferenia"</span>: <span class="s">"1002434"</span>,
+    <span class="k">"resultado"</span>: <span class="n">true</span>
+  }]
+}
+<span class="c">// Si falla: estado FINALIZADO_CON_ERRORES
+// + detalleErrorVerticalesType con descripción</span></pre>
+          <h4>Tipos por documento</h4>
+          <table>
+            <tr><th>Documento</th><th>tipo</th></tr>
+            <tr><td>Boleta exenta electrónica</td><td class="mono">6060</td></tr>
+            <tr><td>Mandato (doc. negocio)</td><td class="mono">2800</td></tr>
+            <tr><td>Factura exenta electrónica (bono)</td><td class="mono">0202</td></tr>
+            <tr><td>Planilla recaudación</td><td class="mono">1200</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <details class="cu">
+    <summary>
+      <span class="cu-code">CU-V02</span>
+      <span class="cu-title">Nota de crédito — Reverso de devengo de ingreso (ajuste)</span>
+      <span class="pill send">VENTAS · envía</span>
+      <span class="pill async">ASÍNCRONO</span>
+      <span class="chev">▶</span>
+    </summary>
+    <div class="cu-body">
+      <p><b>Servicio:</b> <span class="mono">registrarDevengo</span> con <span class="mono">informacionDeAjuste</span> &nbsp;·&nbsp; <b>Cuándo:</b> al emitir NC sobre un documento previamente devengado. Requiere el <b>folio SIGFE del devengo original</b> — por eso es crítico almacenarlo (CU-V01).</p>
+      <div class="cu-grid">
+        <div>
+          <h4>Request (diferencias vs creación)</h4>
+          <pre>{
+  <span class="k">"cabecera"</span>: { <span class="c">... igual ...</span> },
+  <span class="k">"detalles"</span>: { <span class="k">"devengo"</span>: [{
+    <span class="k">"id"</span>: <span class="s">"[NC_C_INVOICE_ID]"</span>,
+    <span class="k">"titulo"</span>: <span class="s">"NC 123 reversa Boleta 456"</span>,
+    <span class="k">"informacionDeAjuste"</span>: {
+      <span class="k">"folioTransaccionAjustada"</span>: <span class="s">"[FOLIO_SIGFE_ORIGINAL]"</span>,
+      <span class="k">"tipo"</span>: <span class="s">"7"</span>  <span class="c">// 7 = Nota de Crédito</span>
+    },
+    <span class="k">"documentos"</span>: { <span class="k">"documento"</span>: [{
+      <span class="k">"monto"</span>: <span class="s">"-[MONTO_NC]"</span>, <span class="c">// negativo</span>
+      <span class="k">"idDocumentoAjustado"</span>: <span class="s">"[ID_DOC_SIGFE]"</span>,
+      <span class="c">... imputaciones con montos negativos ...</span>
+    }]}
+  }]}
+}</pre>
+        </div>
+        <div>
+          <h4>Tipos de ajuste (doc. DIPRES)</h4>
+          <table>
+            <tr><th>tipo</th><th>Significado</th></tr>
+            <tr><td class="mono">1</td><td>Ajuste operacional</td></tr>
+            <tr><td class="mono">2</td><td>Ajuste saldos</td></tr>
+            <tr><td class="mono">3</td><td>Error en registro</td></tr>
+            <tr><td class="mono">7</td><td><b>Nota de crédito</b></td></tr>
+            <tr><td class="mono">8</td><td>Nota de débito</td></tr>
+          </table>
+          <div class="note">El <span class="mono">idDocumentoAjustado</span> se obtiene consultando <span class="mono">obtenerDevengo</span> del folio original (atributo del documento).</div>
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <!-- ══════════ NIVEL 3 — TESORERÍA ══════════ -->
+  <div class="level-head">
+    <div class="level-num" style="background:var(--amber);">3</div>
+    <h2>Tesorería — cobros y pagos</h2>
+    <span class="tag">registrarTransaccionContable · el folio del devengo enlaza las dos operaciones</span>
+  </div>
+
+  <details class="cu" open>
+    <summary>
+      <span class="cu-code">CU-V03</span>
+      <span class="cu-title">Cobro — Derechos por cobrar (boleta, pagaré, factura de bono)</span>
+      <span class="pill send">VENTAS · envía</span>
+      <span class="pill async">ASÍNCRONO</span>
+      <span class="chev">▶</span>
+    </summary>
+    <div class="cu-body">
+      <p><b>Servicio:</b> <span class="mono">registrarTransaccionContable</span> — proceso <b>"05"</b>, tipoOperacion <b>"0101"</b> (Derechos por Cobrar) &nbsp;·&nbsp; <b>Cuándo:</b> al recepcionar el dinero (efectivo, débito, crédito, vale vista, cheque). Este es el JSON que faltaba identificar — está en el doc DIPRES, Tabla 42, pág. 44–46.</p>
+      <div class="step-flow">
+        <span class="step">Pago recibido en caja/banco</span><span class="step-arr">→</span>
+        <span class="step">Payment ERP completado</span><span class="step-arr">→</span>
+        <span class="step">POST registrarTransaccionContable</span><span class="step-arr">→</span>
+        <span class="step hl">enlaza al devengo vía folioContabilidad</span>
+      </div>
+      <div class="cu-grid">
+        <div>
+          <h4>Request (estructura DIPRES Tabla 42)</h4>
+          <pre>{
+  <span class="k">"cabecera"</span>: {
+    <span class="k">"ejercicio"</span>: <span class="n">2026</span>, <span class="k">"periodo"</span>: <span class="n">6</span>,
+    <span class="k">"institucion"</span>: { <span class="k">"partida"</span>: <span class="s">"16"</span>,
+      <span class="k">"capitulo"</span>: <span class="s">"29"</span>, <span class="k">"areaTransaccional"</span>: <span class="s">"002"</span> },
+    <span class="k">"proceso"</span>: <span class="s">"05"</span>,  <span class="c">// ★ 05 = tesorería (no 0301)</span>
+    <span class="k">"usuarioSigfe"</span>: <span class="s">"usua_1629"</span>,
+    <span class="k">"messageID"</span>: <span class="s">"[TIMESTAMP]"</span>
+  },
+  <span class="k">"detalles"</span>: { <span class="k">"transaccionContabilidad"</span>: [{
+    <span class="k">"id"</span>: <span class="s">"[C_PAYMENT_ID]"</span>,
+    <span class="k">"titulo"</span>: <span class="s">"Cobro Boleta 456"</span>,
+    <span class="k">"descripcion"</span>: <span class="s">"..."</span>,
+    <span class="k">"informacionDeTransaccion"</span>: {
+      <span class="k">"informacionDeCreacion"</span>: {
+        <span class="k">"procesoFuente"</span>: <span class="s">"2"</span>,   <span class="c">// 2 = tesorería</span>
+        <span class="k">"tipoMovimiento"</span>: <span class="s">"2"</span>,  <span class="c">// 2 = económico</span>
+        <span class="k">"tipoOperacion"</span>: <span class="s">"0101"</span> <span class="c">// derechos x cobrar</span>
+      }
+    },
+    <span class="k">"agrupacionesDeImputacionesACuentasContables"</span>: {
+      <span class="k">"agrupacion"</span>: [{
+        <span class="k">"imputacionesACuentasContables"</span>: { <span class="k">"imputacion"</span>: [
+          { <span class="c">// ① EL DINERO QUE ENTRA (debe)</span>
+            <span class="k">"carterasBancarias"</span>: { <span class="k">"cartera"</span>: [{
+              <span class="k">"cuentaBancaria"</span>: <span class="s">"[CTA_BANCARIA]"</span>,
+              <span class="k">"debe"</span>: <span class="n">[MONTO]</span>, <span class="k">"haber"</span>: <span class="n">0</span>,
+              <span class="k">"fechaDocumento"</span>: <span class="s">"2026-06-15"</span>,
+              <span class="k">"medioDePago"</span>: <span class="s">"Deposito Efectivo"</span>,
+              <span class="k">"numeroDocumento"</span>: <span class="s">"[N°_DOC]"</span>,
+              <span class="k">"rutBanco"</span>: <span class="s">"[RUT_BANCO]"</span> }]},
+            <span class="k">"codigoCuenta"</span>: <span class="s">"11102"</span>, <span class="c">// cta contable banco</span>
+            <span class="k">"montoDebe"</span>: <span class="n">[MONTO]</span>, <span class="k">"montoHaber"</span>: <span class="n">0</span> },
+          { <span class="c">// ② LA BAJA DEL DERECHO POR COBRAR (haber)</span>
+            <span class="k">"carterasFinancieras"</span>: { <span class="k">"cartera"</span>: [{
+              <span class="k">"debe"</span>: <span class="n">0</span>, <span class="k">"haber"</span>: <span class="n">[MONTO]</span>,
+              <span class="k">"fechaDocumento"</span>: <span class="s">"2026-06-15"</span>,
+              <span class="k">"folioContabilidad"</span>: <span class="n">[FOLIO_DEVENGO]</span>, <span class="c">// ★★</span>
+              <span class="k">"rut"</span>: <span class="s">"[RUT_PAGADOR]"</span>,
+              <span class="k">"cumplimientosDeCartera"</span>: { <span class="k">"cumplimiento"</span>: [{
+                <span class="k">"rutDestinatario"</span>: <span class="s">"[RUT]"</span>,
+                <span class="k">"fecha"</span>: <span class="s">"2026-12-31"</span>,
+                <span class="k">"debe"</span>: <span class="n">0</span>, <span class="k">"haber"</span>: <span class="n">[MONTO]</span>,
+                <span class="k">"agrupacionesDeConceptosDeContabilidad"</span>: {
+                  <span class="k">"agrupacion"</span>: [{ <span class="k">"debe"</span>: <span class="n">0</span>,
+                    <span class="k">"haber"</span>: <span class="n">[MONTO]</span>,
+                    <span class="k">"monedaPresupuestaria"</span>: <span class="s">"NACIONAL"</span>,
+                    <span class="k">"idAgrupacionRelacionada"</span>: <span class="n">[ID]</span> }]} }]} }]},
+            <span class="k">"codigoCuenta"</span>: <span class="s">"11508"</span>, <span class="c">// cta x cobrar</span>
+            <span class="k">"montoDebe"</span>: <span class="n">0</span>, <span class="k">"montoHaber"</span>: <span class="n">[MONTO]</span> }
+        ]},
+        <span class="k">"imputacionesACatalogosPropios"</span>: [{ <span class="k">"imputacion"</span>: {
+          <span class="k">"catalogo"</span>: <span class="s">"propioContabilidad"</span>,
+          <span class="k">"elemento"</span>: <span class="s">"00"</span> }}]
+      }]
+    }
+  }]}
+}</pre>
+        </div>
+        <div>
+          <h4>Response</h4>
+          <pre>{
+  <span class="k">"codigo"</span>: <span class="s">"3427834782374274"</span>, <span class="c">// ticket</span>
+  <span class="k">"descripcion"</span>: <span class="s">"Recepción conforme"</span>
+}
+<span class="c">// Luego consultaTicket igual que devengos</span></pre>
+          <h4>Claves de la estructura</h4>
+          <table>
+            <tr><th>Concepto</th><th>Detalle</th></tr>
+            <tr><td><b>folioContabilidad</b></td><td>Folio SIGFE del devengo que se está cobrando — es el enlace devengo ↔ cobro. Sin él no hay trazabilidad.</td></tr>
+            <tr><td><b>carterasBancarias</b></td><td>El asiento del dinero (Caja/Banco al debe)</td></tr>
+            <tr><td><b>carterasFinancieras</b></td><td>La baja del derecho por cobrar (haber)</td></tr>
+            <tr><td><b>medioDePago</b></td><td>Efectivo, Cheque, TEF, Vale Vista, según catálogo</td></tr>
+          </table>
+          <div class="warn"><b>Dependencia crítica:</b> este caso requiere que CU-V01 esté operativo y que el folio SIGFE del devengo se almacene en el ERP. Sin folio de devengo no se puede informar el cobro.</div>
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <details class="cu">
+    <summary>
+      <span class="cu-code">CU-C04</span>
+      <span class="cu-title">Consultar pagos de compras realizados en SIGFE (0201)</span>
+      <span class="pill recv">COMPRAS · recibe</span>
+      <span class="pill sync">SÍNCRONO</span>
+      <span class="chev">▶</span>
+    </summary>
+    <div class="cu-body">
+      <p><b>Servicios:</b> <span class="mono">buscarTransaccionesContables</span> + <span class="mono">obtenerTransaccionContable</span> &nbsp;·&nbsp; <b>Cuándo:</b> para replicar en el ERP los pagos a proveedores (tipoOperacion 0201) hechos en SIGFE, y marcar las facturas AP como pagadas.</p>
+      <div class="cu-grid">
+        <div>
+          <h4>Request (búsqueda por período)</h4>
+          <pre>{
+  <span class="k">"partida"</span>: <span class="s">"16"</span>, <span class="k">"capitulo"</span>: <span class="s">"29"</span>,
+  <span class="k">"areaTransaccional"</span>: <span class="s">"002"</span>,
+  <span class="k">"ejercicio"</span>: <span class="n">2026</span>,
+  <span class="k">"tipoTransaccion"</span>: <span class="s">"01"</span>,
+  <span class="k">"fechaInicio"</span>: <span class="s">"2026-06-01"</span>,
+  <span class="k">"fechaFin"</span>: <span class="s">"2026-06-30"</span>,
+  <span class="k">"usuarioSigfe"</span>: <span class="s">"usua_1629"</span>
+}</pre>
+        </div>
+        <div>
+          <h4>Response (identificar 0201 en detalle)</h4>
+          <pre>{
+  <span class="k">"resumenesDeTransaccionesContables"</span>: {
+    <span class="k">"resumenDeTransaccionContable"</span>: [{
+      <span class="k">"folio"</span>: <span class="n">2</span>, <span class="k">"ejercicio"</span>: <span class="n">2026</span>,
+      <span class="k">"titulo"</span>: <span class="s">"Pago fact. 3447507..."</span>,
+      <span class="k">"debe"</span>: <span class="n">1368007</span>, <span class="k">"haber"</span>: <span class="n">1368007</span>,
+      <span class="k">"estado"</span>: <span class="s">"APROBADO"</span>,
+      <span class="k">"cuentaContables"</span>: { <span class="c">... cuentas ...</span> }
+    }]
+  }
+}
+<span class="c">// obtenerTransaccionContable(folio) trae:
+// tipoOperacion (0201=pago), medioPago,
+// numeroDocumento y rut del beneficiario</span></pre>
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <!-- ══════════ NIVEL 4 — PROCESO COMPUESTO ══════════ -->
+  <div class="level-head">
+    <div class="level-num" style="background:var(--purple);">4</div>
+    <h2>Proceso compuesto — Construcción de facturas de compra en el ERP</h2>
+    <span class="tag">la propuesta enviada a desarrollo · combina CU-C01 + CU-C03</span>
+  </div>
+
+  <details class="cu" open>
+    <summary>
+      <span class="cu-code">CU-C05</span>
+      <span class="cu-title">Recibir devengo de gasto → match o construcción de factura AP desde N° OC</span>
+      <span class="pill recv">COMPRAS · recibe</span>
+      <span class="pill sync">PROCESO ERP</span>
+      <span class="chev">▶</span>
+    </summary>
+    <div class="cu-body">
+      <p><b>Proceso:</b> batch en ADempiere que consume CU-C02 (listar período) y por cada devengo aplica la lógica de match. Este es el corazón de la propuesta original acordada.</p>
+
+      <h4>Lógica de decisión</h4>
+      <div class="step-flow">
+        <span class="step">① buscarDevengos del período</span><span class="step-arr">→</span>
+        <span class="step">② por cada devengo: buscar factura en C_Invoice por folio + RUT</span>
+      </div>
+      <div class="step-flow" style="margin-left:24px;">
+        <span class="step" style="background:var(--green-l);border-color:#A5C99F;color:var(--green);">✓ Existe → vincular folio SIGFE al C_Invoice (conciliado)</span>
+      </div>
+      <div class="step-flow" style="margin-left:24px;">
+        <span class="step" style="background:var(--red-l);border-color:#E5B5B3;color:var(--red);">✗ No existe → ③ obtenerDevengo(folio) → leer numeroOrdenCompra</span><span class="step-arr">→</span>
+        <span class="step hl">④ proceso ERP crea la factura AP desde la OC (compromiso)</span>
+      </div>
+
+      <h4>Mapeo JSON SIGFE → Factura AP en ADempiere</h4>
+      <table>
+        <tr><th>Campo JSON (obtenerDevengo)</th><th>Campo ADempiere</th><th>Regla</th></tr>
+        <tr><td class="mono">documento.numero</td><td class="mono">C_Invoice.DocumentNo / documentnoSII</td><td>Folio factura proveedor</td></tr>
+        <tr><td class="mono">documento.tipo</td><td class="mono">C_DocType (mapeo SIGFE)</td><td>0102→Factura afecta, 0402→NC, etc.</td></tr>
+        <tr><td class="mono">documento.fecha</td><td class="mono">C_Invoice.DateInvoiced</td><td></td></tr>
+        <tr><td class="mono">documento.monto</td><td class="mono">C_Invoice.GrandTotal</td><td>Validar cuadratura vs OC</td></tr>
+        <tr><td class="mono">principal.id (RUT)</td><td class="mono">C_BPartner.TaxID</td><td>Buscar proveedor; si no existe → alerta</td></tr>
+        <tr><td class="mono">numeroOrdenCompra</td><td class="mono">C_Order (OC de compra)</td><td>★ Base para construir líneas de factura</td></tr>
+        <tr><td class="mono">imputacion.codigo</td><td class="mono">Clasificador presupuestario</td><td>Validar contra el de la OC</td></tr>
+        <tr><td class="mono">folio (devengo SIGFE)</td><td class="mono">Campo folio SIGFE en C_Invoice</td><td>Trazabilidad — evita re-envío</td></tr>
+      </table>
+
+      <h4>Casos borde a resolver con desarrollo</h4>
+      <table>
+        <tr><th>Situación</th><th>Comportamiento propuesto</th></tr>
+        <tr><td>Devengo sin numeroOrdenCompra</td><td>Cola de revisión manual en W_SIGFE — no crear factura automática</td></tr>
+        <tr><td>OC del JSON no existe en ERP</td><td>Alerta a adquisiciones; no crear factura</td></tr>
+        <tr><td>Monto devengo ≠ monto OC</td><td>Crear factura con monto del devengo + marca de diferencia para revisión</td></tr>
+        <tr><td>Proveedor (RUT) no existe</td><td>Cola de revisión — creación de BPartner es manual</td></tr>
+        <tr><td>Devengo ya conciliado antes</td><td>Ignorar (idempotencia por folio SIGFE)</td></tr>
+      </table>
+    </div>
+  </details>
+
+  <!-- ══════════ ROADMAP ══════════ -->
+  <div class="level-head">
+    <div class="level-num" style="background:var(--navy);">✓</div>
+    <h2>Orden de implementación propuesto</h2>
+  </div>
+  <table>
+    <tr><th style="width:70px;">Orden</th><th style="width:110px;">Caso</th><th>Justificación</th><th style="width:130px;">Dependencia</th></tr>
+    <tr><td><b>1</b></td><td class="mono">CU-C01</td><td>Síncrono, simple, sin ticket. Valida conectividad y credenciales. Sirve de inmediato para conciliar.</td><td>—</td></tr>
+    <tr><td><b>2</b></td><td class="mono">CU-V01</td><td>Ya casi operativo — estructura validada por SIGFE. Falta resolver almacenamiento de folio y coherencia de datos de prueba.</td><td>—</td></tr>
+    <tr><td><b>3</b></td><td class="mono">CU-C02 + C03</td><td>Extienden C01 al proceso batch de conciliación por período.</td><td>CU-C01</td></tr>
+    <tr><td><b>4</b></td><td class="mono">CU-V03</td><td>Cobros de tesorería. Requiere folios de devengo almacenados.</td><td>CU-V01</td></tr>
+    <tr><td><b>5</b></td><td class="mono">CU-V02</td><td>NC / reversos. Requiere folio del devengo original.</td><td>CU-V01</td></tr>
+    <tr><td><b>6</b></td><td class="mono">CU-C05</td><td>Construcción de facturas desde OC — el más complejo, requiere proceso ERP nuevo.</td><td>CU-C02, C03</td></tr>
+    <tr><td><b>7</b></td><td class="mono">CU-C04</td><td>Réplica de pagos de compras. Cierre del ciclo completo.</td><td>CU-C05</td></tr>
+  </table>
+
+  <div class="foot">
+    <span>Propuesta funcional · Integración SIGFE ↔ ADempiere · Oriana + Claude · Junio 2026</span>
+    <span>Fuente: Interoperabilidad SIGFE II — DIPRES v1.3.3 (2023)</span>
+  </div>
+
+</div>
+</body>
+</html>
